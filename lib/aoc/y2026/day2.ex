@@ -2,43 +2,34 @@ defmodule AOC.Y2026.Day2 do
   use AOC.Solution,
     title: "Fulminating Farmland",
     url: "https://adventofcode.com/2026/day/2",
-    scheme: {:shared, &parse/1, &silver/1, &gold/1},
+    scheme: {:once, &parse/1, &solve/1},
     complete: false
 
   def parse(input) do
     String.to_charlist(input)
   end
 
-  def index(ch) do
-    case ch do
-      ?r -> 0
-      ?o -> 1
-      ?y -> 2
-      ?g -> 3
-      ?b -> 4
-      ?v -> 5
-    end
-  end
+  @lookup Map.new(Enum.with_index(~c"oygbvr", 1))
 
-  def silver(input) do
+  def solve(input) do
     input
-    |> Enum.reduce({0, 0}, fn ch, {curr, dist} ->
-      next = index(ch)
-      if next > curr do
-        {next, dist + next - curr}
-      else
-        {next, dist + 6 + next - curr}
-      end
+    |> Enum.reduce({0, 0, 0, MapSet.new([6])}, fn ch, {curr, dist, big_dist, seen} ->
+      next = @lookup[ch]
+      dist = dist + next - curr + (if next <= curr, do: 6, else: 0)
+      big_dist = big_dist + (if next in seen, do: 6, else: 0)
+      seen = MapSet.put(seen, next)
+
+      {next, dist, big_dist, seen}
     end)
     |> case do
-      {_, dist} -> dist
+      {_, dist, big_dist, seen} ->
+        hops =
+          Enum.sort(seen, :desc)
+          |> Enum.chunk_every(2, 1, :discard)
+          |> Enum.sum_by(fn [a, b] -> 6 - a + b end)
+          {dist, 0}
+        {dist, big_dist + hops}
     end
-  end
-
-  def gold(input) do
-    input
-    |> Enum.sort_by(&index/1)
-    |> silver()
   end
 
 end
