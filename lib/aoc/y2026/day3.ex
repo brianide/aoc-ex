@@ -28,8 +28,20 @@ defmodule AOC.Y2026.Day3 do
     end)
   end
 
-  def gold(_input) do
-    "Not implemented"
+  def gold(input) do
+    # fore = Enum.sort(input, :asc)
+    # back = Enum.sort(input, :desc)
+    # comb = Stream.concat(AOC.Util.all_pairs(fore), AOC.Util.all_pairs(back))
+    for {{r1, c1}, {r2, c2}} <- AOC.Util.all_pairs(input),
+        rd = r2 - r1,
+        cd = c2 - c1,
+        {r1 - cd, c1 + rd} in input,
+        {r2 - cd, c2 + rd} in input,
+        reduce: 0 do
+      count ->
+        count + 1
+    end
+    |> then(&div(&1, 2))
   end
 
 end
