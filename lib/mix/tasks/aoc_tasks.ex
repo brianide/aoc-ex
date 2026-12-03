@@ -11,7 +11,7 @@ defmodule Mix.Tasks.Aoc.Solve do
       )
 
     AOC.Solution.solutions()
-    |> get_in([opts[:year], opts[:day]])
+    |> get_in([{opts[:year], opts[:day]}])
     |> case do mod ->
       run_opts = [%{
         input_root: opts[:root],
@@ -63,17 +63,12 @@ defmodule Mix.Tasks.Aoc.List do
   def run(opts) do
     {opts, _} = OptionParser.parse!(opts, switches: [year: :integer], aliases: [y: :year])
 
-    Stream.flat_map(AOC.Solution.solutions(), fn {_year, days} -> for {_day, mod} <- days, do: mod end)
-    |> Stream.map(&apply(&1, :__aoc_meta__, []))
-    |> Stream.filter(fn meta ->
-      if opts[:year] do
-        {year, _} = meta.date
-        year == opts[:year]
-      else
-        true
-      end
-    end)
-    |> Enum.sort_by(&Access.get(&1, :date))
+    for {{year, _day}, mod} <- AOC.Solution.solutions(),
+        [meta] = mod.__info__(:attributes)[:aoc_meta],
+        !opts[:year] || opts[:year] == year do
+      meta
+    end
+    |> Enum.sort_by(&(&1[:date]))
     |> year_colors(@colors)
     |> Enum.each(fn meta ->
       {year, day} = meta.date

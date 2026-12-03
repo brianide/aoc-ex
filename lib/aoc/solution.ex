@@ -9,7 +9,8 @@ defmodule AOC.Solution do
     trim = opts[:newline] === :trim
 
     quote do
-      def __aoc_meta__, do: %{
+      Module.register_attribute(__MODULE__, :aoc_meta, persist: true)
+      @aoc_meta %{
         title: unquote(opts[:title]),
         url: unquote(url),
         date: unquote(date),
@@ -28,11 +29,10 @@ defmodule AOC.Solution do
   def solutions do
     {:ok, mods} = Application.get_application(__MODULE__) |> :application.get_key(:modules)
     for mod <- mods,
-        {:module, mod} = Code.ensure_loaded(mod),
-        function_exported?(mod, :__aoc_meta__, 0),
-        reduce: %{} do acc ->
-          {year, day} = apply(mod, :__aoc_meta__, []).date
-          put_in(acc, [Access.key(year, %{}), day], mod)
+        attrs = mod.__info__(:attributes)[:aoc_meta],
+        [meta] = attrs,
+        into: %{} do
+          {meta.date, mod}
         end
   end
 
