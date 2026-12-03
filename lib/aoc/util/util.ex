@@ -33,21 +33,19 @@ defmodule AOC.Util do
   coordinates at which they occur. Returns the dimensions of the map.
   """
   @type parsed_map() :: %{optional(char() | String.t()) => [{integer(), integer()}]}
-  @spec parse_map(String.t(), [{:ignore, [String.t()]} | {:as_strings, boolean()}]) :: {parsed_map(), {integer(), integer()}}
+  @spec parse_map(String.t(), [{:ignore, [String.t()]}]) :: {parsed_map(), {integer(), integer()}}
   def parse_map(str, opts \\ []) do
-    opts = Keyword.validate!(opts, ignore: [".", ?.], as_strings: false)
-    splitter = if opts[:as_strings], do: &String.graphemes/1, else: &String.to_charlist/1
+    opts = Keyword.validate!(opts, ignore: [".", ?.])
+    do_parse_map({%{}, 0, 0, 0}, opts, str)
+  end
 
-    str
-    |> String.trim()
-    |> splitter.()
-    |> Enum.reduce({%{}, 0, 0, 0}, fn
-      ch, {chars, r, c, _} when ch in [?\n, "\n"] -> {chars, r + 1, 0, c}
-      ch, {chars, r, c, wd} -> {(if ch in opts[:ignore], do: chars, else: Map.update(chars, ch, [{r, c}], &[{r, c} | &1])), r, c + 1, wd}
-    end)
-    |> case do
-      {chars, r, _, wd} -> {chars, {r + 1, wd}}
-    end
+  defp do_parse_map({chars, r, _c, width}, _opts, <<>>), do: {chars, {r + 1, width}}
+
+  defp do_parse_map({chars, r, c, _width}, opts, <<?\n, rest::binary>>), do: do_parse_map({chars, r + 1, 0, c}, opts, rest)
+
+  defp do_parse_map({chars, r, c, width}, opts, <<ch::size(8), rest::binary>>) do
+    chars = if ch in opts[:ignore], do: chars, else: Map.update(chars, ch, [{r, c}], &[{r, c} | &1])
+    do_parse_map({chars, r, c + 1, width}, opts, rest)
   end
 
   @doc """
