@@ -30,12 +30,12 @@ defmodule AOC.Util do
 
   @doc """
   Parses a rectangular map from `str`, producing a map associating characters/graphemes to lists of
-  coordinates at which they occur. Optionally returns the dimensions of the map.
+  coordinates at which they occur. Returns the dimensions of the map.
   """
   @type parsed_map() :: %{optional(char() | String.t()) => [{integer(), integer()}]}
-  @spec parse_map(String.t(), [{:ignore, [String.t()]} | {:dims, boolean()} | {:as_strings, boolean()}]) :: parsed_map() | {parsed_map(), {integer(), integer()}}
+  @spec parse_map(String.t(), [{:ignore, [String.t()]} | {:as_strings, boolean()}]) :: {parsed_map(), {integer(), integer()}}
   def parse_map(str, opts \\ []) do
-    opts = Keyword.validate!(opts, ignore: [".", ?.], dims: true, as_strings: false)
+    opts = Keyword.validate!(opts, ignore: [".", ?.], as_strings: false)
     splitter = if opts[:as_strings], do: &String.graphemes/1, else: &String.to_charlist/1
 
     str
@@ -46,7 +46,7 @@ defmodule AOC.Util do
       ch, {chars, r, c, wd} -> {(if ch in opts[:ignore], do: chars, else: Map.update(chars, ch, [{r, c}], &[{r, c} | &1])), r, c + 1, wd}
     end)
     |> case do
-      {chars, r, _, wd} -> if not opts[:dims], do: chars, else: {chars, {r + 1, wd}}
+      {chars, r, _, wd} -> {chars, {r + 1, wd}}
     end
   end
 

@@ -8,8 +8,8 @@ defmodule AOC.Y2024.Day20 do
     favorite: true
 
   def parse(input) do
-    case AOC.Util.parse_map(input, dims: false, ignore: [?#]) do
-      %{?. => f, ?S => [s], ?E => [e]} ->
+    case AOC.Util.parse_map(input, ignore: [?#]) do
+      {%{?. => f, ?S => [s], ?E => [e]}, _} ->
         {MapSet.new([s, e | f]), s}
     end
   end

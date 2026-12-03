@@ -9,7 +9,8 @@ defmodule AOC.Y2024.Day12 do
   alias AOC.Util.Direction, as: Dir
 
   def parse(input) do
-    AOC.Util.parse_map(input, dims: false, as_strings: true)
+    AOC.Util.parse_map(input, as_strings: true)
+    |> then(&elem(&1, 0))
     |> Map.new(fn {k, vs} -> {k, MapSet.new(vs)} end)
   end
 

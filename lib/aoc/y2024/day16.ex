@@ -8,8 +8,8 @@ defmodule AOC.Y2024.Day16 do
   alias PriorityQueue, as: PQ
 
   def parse(input) do
-    case AOC.Util.parse_map(input, dims: false, ignore: [?#]) do
-      %{?. => t, ?S => [s], ?E => [e]} ->
+    case AOC.Util.parse_map(input, ignore: [?#]) do
+      {%{?. => t, ?S => [s], ?E => [e]}, _} ->
         {MapSet.new([s, e | t]), s, e}
     end
   end

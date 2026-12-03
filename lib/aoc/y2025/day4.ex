@@ -7,8 +7,8 @@ defmodule AOC.Y2025.Day4 do
     tags: [:grid, :visual]
 
   def parse(input) do
-    case AOC.Util.parse_map(input, dims: false) do
-      %{?@ => ps} -> MapSet.new(ps)
+    case AOC.Util.parse_map(input) do
+      {%{?@ => ps}, _} -> MapSet.new(ps)
     end
   end
 

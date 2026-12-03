@@ -5,8 +5,8 @@ defmodule AOC.Y2024.Day15 do
     scheme: {:shared, &parse/1, &silver/1, &gold/1}
 
   defp parse_map(input) do
-    case AOC.Util.parse_map(input, dims: false, ignore: [?.]) do
-      %{?# => ws, ?O => rs, ?@ => [st]} -> {MapSet.new(ws), MapSet.new(rs), st}
+    case AOC.Util.parse_map(input, ignore: [?.]) do
+      {%{?# => ws, ?O => rs, ?@ => [st]}, _} -> {MapSet.new(ws), MapSet.new(rs), st}
     end
   end
 

@@ -8,9 +8,9 @@ defmodule AOC.Y2019.Day10 do
   alias AOC.Util.Point
 
   def parse(input) do
-    AOC.Util.parse_map(input, dims: false)
+    AOC.Util.parse_map(input)
     |> case do
-      %{?# => coords} -> coords
+      {%{?# => coords}, _} -> coords
     end
     |> Enum.map(fn {y, x} -> {x, y} end)
   end
