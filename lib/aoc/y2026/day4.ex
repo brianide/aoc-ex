@@ -5,47 +5,58 @@ defmodule AOC.Y2026.Day4 do
     scheme: {:shared, &parse/1, &silver/1, &gold/1},
     complete: true
 
-  def parse(input) do
-    for line <- String.split(input, "\n", trim: true) do
-      String.to_charlist(line)
-    end
-  end
-
-  def min_length(code), do: min_length(%{0 => {}}, 0, code) |> max(1)
-
-  def min_length(bins, _ind, []), do: Map.keys(bins) |> Enum.min()
-
-  def min_length(bins, ind, [h | rest]) do
-    full = Tuple.insert_at(bins[ind], ind, h)
-
-    if h == ?? do
-      Map.put(bins, ind + 1, full)
-    else
-      Stream.flat_map(bins, fn
-        {0, {}} -> []
-        {divisor, chars} = bin ->
-          sub_ind = rem(ind, divisor)
-          case elem(chars, sub_ind) do
-            ^h -> [bin]
-            ?? -> [{divisor, put_elem(chars, sub_ind, h)}]
-            _ -> []
-          end
-      end)
-      |> Stream.concat([{ind + 1, full}])
-      |> Map.new()
-    end
-    |> min_length(ind + 1, rest)
-  end
+  def parse(input), do: String.split(input, "\n", trim: true)
 
   def silver(input) do
-    input
-    |> Enum.map(&min_length/1)
-    |> Enum.sum()
+    Enum.sum_by(input, fn s -> String.to_charlist(s) |> List.to_tuple() |> min_length() end)
   end
 
   def gold(input) do
-    Enum.concat(input)
+    Enum.join(input, "")
+    |> String.to_charlist()
+    |> List.to_tuple()
     |> min_length()
+  end
+
+  defp min_length(code) do
+    code_len = tuple_size(code)
+    Enum.find(1..(code_len - 1), code_len, fn cycle_len -> valid?(code, cycle_len, %{}, cycle_len) end)
+    # Enum.find(1..(code_len - 1), code_len, fn cycle_len -> valid?(code, cycle_len) end)
+  end
+
+  # defp valid?(code, cycle_len) do
+  #   Enum.reduce_while(cycle_len..(tuple_size(code) - 1), %{}, fn ind, filled ->
+  #     cycle_ind = rem(ind, cycle_len)
+  #     color = elem(code, ind)
+  #     expect = filled[cycle_ind] || elem(code, cycle_ind)
+
+  #     cond do
+  #       color in [??, expect] ->
+  #         {:cont, filled}
+  #       expect == ?? ->
+  #         {:cont, Map.put(filled, cycle_ind, color)}
+  #       :else ->
+  #         {:halt, nil}
+  #     end
+  #   end)
+  #   |> then(&(!!&1))
+  # end
+
+  defp valid?(code, _cycle_len, _filled, ind) when ind == tuple_size(code), do: true
+
+  defp valid?(code, cycle_len, filled, ind) do
+    cycle_ind = rem(ind, cycle_len)
+    color = elem(code, ind)
+    expect = filled[cycle_ind] || elem(code, cycle_ind)
+
+    cond do
+      color in [??, expect] ->
+        valid?(code, cycle_len, filled, ind + 1)
+      expect == ?? ->
+        valid?(code, cycle_len, Map.put(filled, cycle_ind, color), ind + 1)
+      :else ->
+        false
+    end
   end
 
 end
