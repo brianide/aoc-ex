@@ -5,22 +5,20 @@ defmodule AOC.Y2026.Day3 do
     scheme: {:once, &parse/1, &solve/1},
     complete: true
 
+  # Vector functions
   def add({r1, c1}, {r2, c2}), do: {r1 + r2, c1 + c2}
 
   def sub({r1, c1}, {r2, c2}), do: {r1 - r2, c1 - c2}
 
-  def idiv({r, c}, n) do
-    cond do
-      rem(r, n) > 0 -> nil
-      rem(c, n) > 0 -> nil
-      :else -> {div(r, n), div(c, n)}
-    end
-  end
+  def idiv({r, _c}, n) when rem(r, n) > 0, do: nil
+  def idiv({_r, c}, n) when rem(c, n) > 0, do: nil
+  def idiv({r, c}, n), do: {div(r, n), div(c, n)}
 
   def turn({r, c}), do: {-c, r}
 
   def diagonal?({r, c}), do: abs(r) == abs(c)
 
+  # Solution
   def parse(input) do
     AOC.Util.parse_map(input)
     |> case do
