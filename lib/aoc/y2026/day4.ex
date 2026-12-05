@@ -30,10 +30,7 @@ defmodule AOC.Y2026.Day4 do
   defp valid_index?(code, cycle_len, ind, color) when elem(code, ind) == ??,
     do: valid_index?(code, cycle_len, ind + cycle_len, color)
 
-  defp valid_index?(code, cycle_len, ind, ??),
-    do: valid_index?(code, cycle_len, ind + cycle_len, elem(code, ind))
-
-  defp valid_index?(code, cycle_len, ind, color) when elem(code, ind) == color,
+  defp valid_index?(code, cycle_len, ind, color) when color in [??, elem(code, ind)],
     do: valid_index?(code, cycle_len, ind + cycle_len, elem(code, ind))
 
   defp valid_index?(_code, _cycle_len, _ind, _color),
