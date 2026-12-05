@@ -8,12 +8,16 @@ defmodule AOC.Y2026.Day5 do
 
   def parse(input), do: do_parse([], input)
 
+  def silver(input), do: bfs(MapSet.new([0]), input, 3, MapSet.new(), false) |> Enum.sum()
+
+  def gold(input), do: bfs(MapSet.new([0]), input, -1, MapSet.new(), true) |> Enum.sum()
+
   defp do_parse(buttons, <<>>), do: buttons
   defp do_parse(buttons, <<" ", rest::binary>>), do: do_parse(buttons, rest)
-  defp do_parse(buttons, <<"[", dig::size(8), "]", rest::binary>>), do: do_parse([{:app, dig - ?0} | buttons], rest)
-  defp do_parse(buttons, <<"[*", dig::size(8), "]", rest::binary>>), do: do_parse([{:mul, dig - ?0} | buttons], rest)
-  defp do_parse(buttons, <<"[/", dig::size(8), "]", rest::binary>>), do: do_parse([{:div, dig - ?0} | buttons], rest)
-  defp do_parse(buttons, <<"[", a::size(8), "->", b::size(8), "]", rest::binary>>), do: do_parse([{:cnv, a - ?0, b - ?0} | buttons], rest)
+  defp do_parse(buttons, <<"[", d::8, "]", rest::binary>>), do: do_parse([{:app, d - ?0} | buttons], rest)
+  defp do_parse(buttons, <<"[*", d::8, "]", rest::binary>>), do: do_parse([{:mul, d - ?0} | buttons], rest)
+  defp do_parse(buttons, <<"[/", d::8, "]", rest::binary>>), do: do_parse([{:div, d - ?0} | buttons], rest)
+  defp do_parse(buttons, <<"[", a::8, "->", b::8, "]", rest::binary>>), do: do_parse([{:cnv, a - ?0, b - ?0} | buttons], rest)
   defp do_parse(buttons, <<"[oct]", rest::binary>>), do: do_parse([:oct | buttons], rest)
   defp do_parse(buttons, <<"[bksp]", rest::binary>>), do: do_parse([:bks | buttons], rest)
 
@@ -24,7 +28,7 @@ defmodule AOC.Y2026.Day5 do
   defp press(:oct, n), do: Integer.digits(n, 8) |> Enum.reduce(0, &(&1 + 10 * &2))
   defp press(:bks, n), do: div(n, 10)
 
-  defp bfs(_queue, _buttons, 0, reached, _cap), do: reached
+  defp bfs(_states, _buttons, 0, reached, _cap), do: reached
 
   defp bfs(states, buttons, remaining, reached, cap) do
     next =
@@ -45,9 +49,5 @@ defmodule AOC.Y2026.Day5 do
       bfs(next, buttons, remaining - 1, reached, cap)
     end
   end
-
-  def silver(input), do: bfs(MapSet.new([0]), input, 3, MapSet.new(), false) |> Enum.sum()
-
-  def gold(input), do: bfs(MapSet.new([0]), input, -1, MapSet.new(), true) |> Enum.sum()
 
 end
