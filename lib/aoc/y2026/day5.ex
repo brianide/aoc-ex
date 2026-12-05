@@ -3,7 +3,8 @@ defmodule AOC.Y2026.Day5 do
     title: "Rhythmic Factory",
     url: "https://adventofcode.com/2026/day/5",
     scheme: {:shared, &parse/1, &silver/1, &gold/1},
-    complete: false
+    complete: true,
+    favorite: true
 
   def parse(input), do: do_parse([], input)
 
@@ -23,26 +24,30 @@ defmodule AOC.Y2026.Day5 do
   defp press(:oct, n), do: Integer.digits(n, 8) |> Enum.reduce(0, &(&1 + 10 * &2))
   defp press(:bks, n), do: div(n, 10)
 
-  defp bfs(_queue, _buttons, 0, reached), do: reached
+  defp bfs(_queue, _buttons, 0, reached, _cap), do: reached
 
-  defp bfs(states, buttons, remaining, reached) do
+  defp bfs(states, buttons, remaining, reached, cap) do
     next =
       Enum.flat_map(states, fn state ->
-        for button <- buttons, do: press(button, state)
+        for button <- buttons,
+            val = press(button, state),
+            not cap or val <= 9999,
+            val not in reached,
+            do: val
       end)
       |> MapSet.new()
 
     reached = MapSet.union(reached, next)
-    bfs(next, buttons, remaining - 1, reached)
+
+    if states == next do
+      reached
+    else
+      bfs(next, buttons, remaining - 1, reached, cap)
+    end
   end
 
-  def silver(input) do
-    bfs(MapSet.new([0]), input, 3, MapSet.new())
-    |> Enum.sum()
-  end
+  def silver(input), do: bfs(MapSet.new([0]), input, 3, MapSet.new(), false) |> Enum.sum()
 
-  def gold(_input) do
-    "Not implemented"
-  end
+  def gold(input), do: bfs(MapSet.new([0]), input, -1, MapSet.new(), true) |> Enum.sum()
 
 end
