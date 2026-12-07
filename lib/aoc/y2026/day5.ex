@@ -28,7 +28,10 @@ defmodule AOC.Y2026.Day5 do
   defp press(:oct, n), do: Integer.digits(n, 8) |> Enum.reduce(0, &(&1 + 10 * &2))
   defp press(:bks, n), do: div(n, 10)
 
+  @empty_set MapSet.new()
+
   defp bfs(_states, _buttons, 0, reached, _cap), do: reached
+  defp bfs(states, _buttons, _remaining, reached, _cap) when states == @empty_set, do: reached
 
   defp bfs(states, buttons, remaining, reached, cap) do
     next =
@@ -42,12 +45,7 @@ defmodule AOC.Y2026.Day5 do
       |> MapSet.new()
 
     reached = MapSet.union(reached, next)
-
-    if states == next do
-      reached
-    else
-      bfs(next, buttons, remaining - 1, reached, cap)
-    end
+    bfs(next, buttons, remaining - 1, reached, cap)
   end
 
 end

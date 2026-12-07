@@ -1,36 +1,41 @@
 defmodule AOC.Y2026.Day1 do
-  import AOC.Read, only: [fscan: 2]
-
   use AOC.Solution,
     title: "Dusty Shed",
     url: "https://adventofcode.com/2026/day/1",
     scheme: {:once, &parse/1, &solve/1},
+    newline: :preserve,
     complete: true
 
-  def parse(input) do
-    for [x] <- fscan("~d", input), reduce: %{} do
-      acc -> Map.update(acc, x, 1, &(&1 + 1))
+  def parse(input), do: do_parse(:gb_trees.empty(), 0, input)
+
+  defp do_parse(tree, _curr, <<>>), do: tree
+  defp do_parse(tree, curr, <<?\n, rest::binary>>), do: do_parse(update_freq(tree, curr), 0, rest)
+  defp do_parse(tree, curr, <<ch::8, rest::binary>>), do: do_parse(tree, curr * 10 + ch - ?0, rest)
+
+  defp update_freq(tree, val) do
+    case :gb_trees.lookup(val, tree) do
+      {:value, count} ->
+        :gb_trees.update(val, count + 1, tree)
+      :none ->
+        :gb_trees.insert(val, 1, tree)
     end
   end
 
   def solve(input) do
-    for {_, xv} = x <- input, reduce: [[], []] do
-      [lo, hi] ->
-        lo =
-          case lo do
-            [{_, av} = a, b, _] when xv <= av -> [x, a, b]
-            [_, _, _] -> lo
-            _ -> [x | lo]
-          end
-        hi =
-          case hi do
-            [{_, av} = a, b, _] when xv >= av -> [x, a, b]
-            [_, _, _] -> hi
-            _ -> [x | hi]
-          end
-        [lo, hi]
-    end
-    |> Enum.map(fn ns -> Enum.product_by(ns, &elem(&1, 0)) end)
-    |> List.to_tuple()
+    {
+      tally(input, &:gb_trees.take_smallest/1),
+      tally(input, &:gb_trees.take_largest/1)
+    }
+  end
+
+  defp tally(tree, op) do
+    Stream.unfold(tree, fn acc ->
+      {k, v, acc} = op.(acc)
+      {{k, v}, acc}
+    end)
+    |> Enum.take(3)
+    |> inspect(charlists: :as_lists)
+    # |> Stream.take(3)
+    # |> Enum.product()
   end
 end

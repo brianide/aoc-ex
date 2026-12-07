@@ -23,7 +23,6 @@ defmodule AOC.Y2026.Day6 do
     defparsec :file,
       times(line, min: 1)
       |> wrap()
-      |> eos()
       |> map({:to_map, []})
 
     defp to_edges(rest, [[a, bs]], ctx, _pos, _offset) do
@@ -108,21 +107,29 @@ defmodule AOC.Y2026.Day6 do
   @pos2 {29, 59}
   @ref Vec.sub(@pos2, @pos1)
 
-  def gold({_, node_to_coords, _}) do
+  def gold({_, node_to_coords, _size}) do
     lpos1 = node_to_coords[1]
-    lpos2 = node_to_coords[2]
-    ref_diff = Vec.sub(lpos2, lpos1)
-    refl = find_reflection(ref_diff)
+    diff = Vec.sub(node_to_coords[2], lpos1)
+    xform = Enum.find(transforms(), fn t -> t.(diff) == @ref end)
 
     node_to_coords[2026]
     |> Vec.sub(lpos1)
-    |> Vec.mul(refl)
+    |> xform.()
     |> Vec.add(@pos1)
     |> then(fn {r, c} -> "#{r},#{c}" end)
   end
 
-  defp find_reflection(diff) do
-    Enum.find([{1, 1}, {1, -1}, {-1, 1}, {-1, -1}], fn m -> Vec.mul(diff, m) == @ref end)
+  defp transforms do
+    [
+      fn {r, c} -> {r, c} end,
+      fn {r, c} -> {r, -c} end,
+      fn {r, c} -> {-r, c} end,
+      fn {r, c} -> {-r, -c} end,
+      fn {r, c} -> {c, r} end,
+      fn {r, c} -> {c, -r} end,
+      fn {r, c} -> {-c, r} end,
+      fn {r, c} -> {-c, -r} end
+    ]
   end
 
 end
