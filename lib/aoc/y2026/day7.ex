@@ -1,4 +1,8 @@
 defmodule AOC.Y2026.Day7 do
+  require Zee3
+  alias Zee3.StdLib.Sort
+  alias Zee3.Smt2
+
   use AOC.Solution,
     title: "Lava Flows",
     url: "https://adventofcode.com/2026/day/7",
@@ -23,7 +27,7 @@ defmodule AOC.Y2026.Day7 do
         between |> reduce({:mark, [:between]})
       ])
 
-    defparsec :file, times(spec |> skip("\n"), min: 1) |> reduce({Map, :new, []}) |> eos()
+    defparsec :file, times(spec |> skip("\n"), min: 1) |> wrap() |> eos()
 
     def mark([label | rest], tag), do: {label, List.to_tuple([tag | rest])}
   end
@@ -64,8 +68,51 @@ defmodule AOC.Y2026.Day7 do
     "#{x},#{y}"
   end
 
-  def gold(_input) do
-    "Not implemented"
+  def gold(input) do
+    {:ok, pid} = Zee3.start_solver()
+    vars = make_rules(input, pid)
+    {:sat, model} = Zee3.check_sat_and_get_model!(pid)
+    {xx, xy} = vars["X"]
+    IO.inspect(model[xx], label: "x") # => x: 5
+    IO.inspect(model[xy], label: "y") # => y: 5
+    ""
+  end
+
+  defp make_rules(input, pid) do
+    Enum.reduce(input, %{}, fn
+      {label, {:direct, {x, y}}}, vars ->
+        vars = Map.put_new_lazy(vars, label, fn -> make_coord(label, pid) end)
+        {lx, ly} = vars[label]
+        :ok = Zee3.assert(pid, Smt2.call("=", [lx, x]))
+        :ok = Zee3.assert(pid, Smt2.call("=", [ly, y]))
+        vars
+
+      {label, {:offset, {dx, dy}, other}}, vars ->
+        vars = Map.put_new_lazy(vars, label, fn -> make_coord(label, pid) end)
+        vars = Map.put_new_lazy(vars, other, fn -> make_coord(other, pid) end)
+        {lx, ly} = vars[label]
+        {ox, oy} = vars[other]
+        :ok = Zee3.assert(pid, Smt2.call("=", [lx, Smt2.call("+", [ox, dx])]))
+        :ok = Zee3.assert(pid, Smt2.call("=", [ly, Smt2.call("+", [oy, dy])]))
+        vars
+
+      {label, {:between, a, b}}, vars ->
+        vars = Map.put_new_lazy(vars, label, fn -> make_coord(label, pid) end)
+        vars = Map.put_new_lazy(vars, a, fn -> make_coord(a, pid) end)
+        vars = Map.put_new_lazy(vars, b, fn -> make_coord(b, pid) end)
+        {lx, ly} = vars[label]
+        {ax, ay} = vars[a]
+        {bx, by} = vars[b]
+        :ok = Zee3.assert(pid, Smt2.call("=", [lx, Smt2.call("div", [Smt2.call("+", [ax, bx]), 2])]))
+        :ok = Zee3.assert(pid, Smt2.call("=", [ly, Smt2.call("div", [Smt2.call("+", [ay, by]), 2])]))
+        vars
+    end)
+  end
+
+  defp make_coord(label, pid) do
+    :ok = Zee3.declare_const(pid, "#{label}_x", Sort.int())
+    :ok = Zee3.declare_const(pid, "#{label}_y", Sort.int())
+    {Smt2.symbol("#{label}_x"), Smt2.symbol("#{label}_y")}
   end
 
 end

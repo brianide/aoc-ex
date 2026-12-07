@@ -25,4 +25,5 @@
   "telemetry": {:hex, :telemetry, "1.3.0", "fedebbae410d715cf8e7062c96a1ef32ec22e764197f70cda73d82778d61e7a2", [:rebar3], [], "hexpm", "7015fc8919dbe63764f4b4b87a95b7c0996bd539e0d499be6ec9d7f3875b79e6"},
   "type_check": {:hex, :type_check, "0.13.7", "33eb757336d6a0414a23e4319f38d02aaded41fb944a25239cce33186f2c9ec2", [:mix], [{:castore, "~> 1.0", [hex: :castore, repo: "hexpm", optional: false]}, {:credo, "~> 1.5", [hex: :credo, repo: "hexpm", optional: true]}, {:stream_data, "~> 1.0", [hex: :stream_data, repo: "hexpm", optional: true]}], "hexpm", "bfb847345f025291f5c2301aa111090df171279a4f7d1f6bc0ec155b0437c712"},
   "unicode_util_compat": {:hex, :unicode_util_compat, "0.7.1", "a48703a25c170eedadca83b11e88985af08d35f37c6f664d6dcfb106a97782fc", [:rebar3], [], "hexpm", "b3a917854ce3ae233619744ad1e0102e05673136776fb2fa76234f3e03b23642"},
+  "zee3": {:hex, :zee3, "0.6.0", "b7956e00ca2d651674319461344e8313dc8a215bc4557b8b24d5028ffba43dd4", [:mix], [{:nimble_parsec, "~> 1.3", [hex: :nimble_parsec, repo: "hexpm", optional: false]}], "hexpm", "dd59a54ef7407e4cbdce98dcac2c2f64c6594281cda849667bbf834ad351a5e5"},
 }

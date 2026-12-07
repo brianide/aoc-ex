@@ -25,7 +25,8 @@ defmodule AocEx.MixProject do
       {:arrays, "~> 2.1"},
       {:priority_queue, "~> 1.1.0"},
       {:req, "~> 0.5.0"},
-      {:nimble_parsec, "~> 1.0"}
+      {:nimble_parsec, "~> 1.0"},
+      {:zee3, "~> 0.6.0"}
       # {:dep_from_hexpm, "~> 0.3.0"},
       # {:dep_from_git, git: "https://github.com/elixir-lang/my_dep.git", tag: "0.1.0"}
     ]
