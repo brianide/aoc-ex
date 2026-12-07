@@ -1,8 +1,4 @@
 defmodule AOC.Y2026.Day7 do
-  require Zee3
-  alias Zee3.StdLib.Sort
-  alias Zee3.Smt2
-
   use AOC.Solution,
     title: "Lava Flows",
     url: "https://adventofcode.com/2026/day/7",
@@ -69,50 +65,58 @@ defmodule AOC.Y2026.Day7 do
   end
 
   def gold(input) do
-    {:ok, pid} = Zee3.start_solver()
-    vars = make_rules(input, pid)
-    {:sat, model} = Zee3.check_sat_and_get_model!(pid)
-    {xx, xy} = vars["X"]
-    IO.inspect(model[xx], label: "x") # => x: 5
-    IO.inspect(model[xy], label: "y") # => y: 5
+    port = Port.open({:spawn_executable, "/usr/bin/z3"}, [:binary, args: ["-in"]])
+    {vars, rules} = make_rules(input)
+    Port.command(port, Enum.join(rules) <> "(check-sat)(get-value (X_x X_y))\n")
+    rec(port)
     ""
   end
 
-  defp make_rules(input, pid) do
-    Enum.reduce(input, %{}, fn
-      {label, {:direct, {x, y}}}, vars ->
-        vars = Map.put_new_lazy(vars, label, fn -> make_coord(label, pid) end)
-        {lx, ly} = vars[label]
-        :ok = Zee3.assert(pid, Smt2.call("=", [lx, x]))
-        :ok = Zee3.assert(pid, Smt2.call("=", [ly, y]))
-        vars
-
-      {label, {:offset, {dx, dy}, other}}, vars ->
-        vars = Map.put_new_lazy(vars, label, fn -> make_coord(label, pid) end)
-        vars = Map.put_new_lazy(vars, other, fn -> make_coord(other, pid) end)
-        {lx, ly} = vars[label]
-        {ox, oy} = vars[other]
-        :ok = Zee3.assert(pid, Smt2.call("=", [lx, Smt2.call("+", [ox, dx])]))
-        :ok = Zee3.assert(pid, Smt2.call("=", [ly, Smt2.call("+", [oy, dy])]))
-        vars
-
-      {label, {:between, a, b}}, vars ->
-        vars = Map.put_new_lazy(vars, label, fn -> make_coord(label, pid) end)
-        vars = Map.put_new_lazy(vars, a, fn -> make_coord(a, pid) end)
-        vars = Map.put_new_lazy(vars, b, fn -> make_coord(b, pid) end)
-        {lx, ly} = vars[label]
-        {ax, ay} = vars[a]
-        {bx, by} = vars[b]
-        :ok = Zee3.assert(pid, Smt2.call("=", [lx, Smt2.call("div", [Smt2.call("+", [ax, bx]), 2])]))
-        :ok = Zee3.assert(pid, Smt2.call("=", [ly, Smt2.call("div", [Smt2.call("+", [ay, by]), 2])]))
-        vars
-    end)
+  def rec(port) do
+    receive do
+      {^port, res} ->
+        IO.inspect(res)
+        rec(port)
+    end
   end
 
-  defp make_coord(label, pid) do
-    :ok = Zee3.declare_const(pid, "#{label}_x", Sort.int())
-    :ok = Zee3.declare_const(pid, "#{label}_y", Sort.int())
-    {Smt2.symbol("#{label}_x"), Smt2.symbol("#{label}_y")}
+  defp make_rules(input) do
+    Enum.reduce(input, {%{}, []}, fn
+      {label, {:direct, {x, y}}}, {vars, rules} ->
+        {{lx, ly}, vars, rules} = make_coord(label, vars, rules)
+        rules = ["(assert (= #{lx} #{x}))" | rules]
+        rules = ["(assert (= #{ly} #{y}))" | rules]
+        {vars, rules}
+
+      {label, {:offset, {dx, dy}, other}}, {vars, rules} ->
+        {{lx, ly}, vars, rules} = make_coord(label, vars, rules)
+        {{ox, oy}, vars, rules} = make_coord(other, vars, rules)
+        rules = ["(assert (= #{lx} (+ #{ox} #{dx})))" | rules]
+        rules = ["(assert (= #{ly} (+ #{oy} #{dy})))" | rules]
+        {vars, rules}
+
+      {label, {:between, a, b}}, {vars, rules} ->
+        {{lx, ly}, vars, rules} = make_coord(label, vars, rules)
+        {{ax, ay}, vars, rules} = make_coord(a, vars, rules)
+        {{bx, by}, vars, rules} = make_coord(b, vars, rules)
+        rules = ["(assert (= #{lx} (/ (+ #{ax} #{bx}) 2)))" | rules]
+        rules = ["(assert (= #{ly} (/ (+ #{ay} #{by}) 2)))" | rules]
+        {vars, rules}
+    end)
+    |> case do
+      {vars, rules} -> {vars, Enum.reverse(rules)}
+    end
+  end
+
+  defp make_coord(label, vars, rules) do
+    if Map.has_key?(vars, label) do
+      {vars[label], vars, rules}
+    else
+      vars = put_in(vars[label], {"#{label}_x", "#{label}_y"})
+      rules = ["(declare-const #{label}_x Real)" | rules]
+      rules = ["(declare-const #{label}_y Real)" | rules]
+      {vars[label], vars, rules}
+    end
   end
 
 end
