@@ -4,7 +4,7 @@ defmodule AOC.Y2026.Day6 do
     url: "https://adventofcode.com/2026/day/6",
     scheme: {:shared, &parse/1, &silver/1, &gold/1},
     newline: :preserve,
-    complete: false
+    complete: true
 
   defmodule Parser do
     import NimbleParsec
@@ -80,16 +80,6 @@ defmodule AOC.Y2026.Day6 do
   defmodule Vec do
     def add({r1, c1}, {r2, c2}), do: {r1 + r2, c1 + c2}
     def sub({r1, c1}, {r2, c2}), do: {r1 - r2, c1 - c2}
-    def mul({r1, c1}, {r2, c2}), do: {r1 * r2, c1 * c2}
-
-    def rotate(vec, n \\ 1)
-    def rotate(vec, 0), do: vec
-    def rotate({r, c}, n), do: rotate({c, -r}, n - 1)
-
-    def norm({r, c}) do
-      gcd = Integer.gcd(r, c)
-      {div(r, gcd), div(c, gcd)}
-    end
   end
 
   def parse(input) do
