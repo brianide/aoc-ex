@@ -1,45 +1,39 @@
 defmodule AOC.Y2026.Day8 do
+  import AOC.Read, only: [fscan: 2]
+
   use AOC.Solution,
     title: "Word Pass",
     url: "https://adventofcode.com/2026/day/8",
     scheme: {:shared, &parse/1, &silver/1, &gold/1},
-    newline: :preserve,
     complete: false
 
-  defmodule Parser do
-    import NimbleParsec
-    import AOC.Util.Combinators
-
-    seed = skip("Seed: ") |> ascii_string([?a..?z], min: 1) |> skip("\n")
-    start = skip("Password start: ") |> integer(min: 1) |> skip("\n")
-    len = skip("Password length: ") |> integer(min: 1) |> skip("\n")
-
-    defparsec :file, seed |> concat(start) |> concat(len) |> reduce({List, :to_tuple, []})
-  end
-
   def parse(input) do
-    case Parser.file(input) do
-      {:ok, [res], "", _, _, _} -> res
+    case fscan("Seed: ~s\nPassword start: ~d\nPassword length: ~d", input) do
+      [[seed, start, len]] -> {String.to_charlist(seed), start, len}
     end
   end
 
   def silver({seed, start, len}) do
-    ensure_length(seed, start + len)
-    |> String.slice(start - 1, len)
+    {s, ind} = grow(seed, start + len)
+    Enum.slice(s, start - ind - 1, len)
+    |> List.to_string()
   end
 
-  defp ensure_length(s, ind \\ 0, rem)
-  defp ensure_length(s, _ind, rem) when rem <= 0, do: s
+  defp grow(s, ind \\ 0, rem)
+  defp grow(s, ind, rem) when rem <= 0, do: {s, ind}
 
-  defp ensure_length(s, ind, rem) do
-    String.slice(s, ind, ind + 1)
-    |> String.reverse()
-    |> then(&(s <> &1))
-    |> ensure_length(ind + 1, rem - ind - 1)
+  defp grow(s, ind, rem) do
+    IO.inspect(length(s))
+    Enum.slice(s, 0, ind + 1)
+    |> Enum.reverse()
+    |> then(&(tl(s) ++ &1))
+    |> grow(ind + 1, rem - ind - 1)
   end
 
-  def gold(_input) do
-    "Not implemented"
+  def gold({seed, start, len}) do
+    {s, ind} = grow(seed, start + 100000000000000 + len)
+    Enum.slice(s, start - ind - 1, len)
+    |> List.to_string()
   end
 
 end
