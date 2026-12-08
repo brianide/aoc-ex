@@ -4,9 +4,10 @@ defmodule AOC.Y2026.Day7 do
     url: "https://adventofcode.com/2026/day/7",
     scheme: {:shared, &parse/1, &silver/1, &gold/1},
     newline: :preserve,
-    complete: false
+    tags: [:z3],
+    complete: true
 
-  defmodule Parsers do
+  defmodule Parser do
     import NimbleParsec
     import AOC.Util.Combinators
 
@@ -29,13 +30,13 @@ defmodule AOC.Y2026.Day7 do
   end
 
   def parse(input) do
-    case Parsers.file(input) do
+    case Parser.file(input) do
       {:ok, [res], "", _, _, _} -> res
     end
   end
 
   def silver(input) do
-    {{x, y}, _} = resolve("SHOVEL", input)
+    {{x, y}, _} = resolve("SHOVEL", Map.new(input))
     "#{x},#{y}"
   end
 
@@ -67,47 +68,43 @@ defmodule AOC.Y2026.Day7 do
   def gold(input) do
     port = Port.open({:spawn_executable, "/usr/bin/z3"}, [:binary, args: ["-in"]])
     Port.command(port, make_rules(input) <> "(check-sat)(get-value (X_x X_y))\n")
-    rec(port)
+    read_output(port)
   end
 
-  def rec(port, buffer \\ <<>>) do
+  def read_output(port, buffer \\ <<>>) do
     receive do
       {^port, {:data, res}} ->
         buffer = buffer <> res
         case Regex.run(~r/sat\n..X_x (\d+).0.\n .X_y (\d+).0..\n/, buffer) do
-          [_, x, y] -> "#{x},#{y}"
-          _ -> rec(port, buffer)
+          [_, x, y] ->
+            Port.close(port)
+            "#{x},#{y}"
+          _ ->
+            read_output(port, buffer)
         end
+      after 2000 ->
+        nil
     end
   end
 
   defp make_rules(input) do
     Enum.reduce(input, {MapSet.new(), []}, fn
       {label, {:direct, {x, y}}}, {vars, rules} ->
-        asserts = [
-          "(assert (= #{label}_x #{x}))",
-          "(assert (= #{label}_y #{y}))"
-        ]
+        asserts = for {dim, val} <- [{"x", x}, {"y", y}], do: "(assert (= #{label}_#{dim} #{val}))"
         {record_vars(vars, [label]), asserts ++ rules}
 
       {label, {:offset, {dx, dy}, other}}, {vars, rules} ->
-        asserts = [
-          "(assert (= #{label}_x (+ #{other}_x #{dx})))",
-          "(assert (= #{label}_y (+ #{other}_y #{dy})))"
-        ]
+        asserts = for {dim, val} <- [{"x", dx}, {"y", dy}], do: "(assert (= #{label}_#{dim} (+ #{other}_#{dim} #{val})))"
         {record_vars(vars, [label, other]), asserts ++ rules}
 
       {label, {:between, a, b}}, {vars, rules} ->
-        asserts = [
-          "(assert (= #{label}_x (/ (+ #{a}_x #{b}_x) 2)))",
-          "(assert (= #{label}_y (/ (+ #{a}_y #{b}_y) 2)))"
-        ]
+        asserts = for dim <- ["x", "y"], do: "(assert (= #{label}_#{dim} (/ (+ #{a}_#{dim} #{b}_#{dim}) 2)))"
         {record_vars(vars, [label, a, b]), asserts ++ rules}
     end)
     |> case do
       {vars, rules} ->
         Enum.reduce(vars, rules, &["(declare-const #{&1} Real)" | &2])
-        |> Enum.join()
+        |> Enum.join("\n")
     end
   end
 
