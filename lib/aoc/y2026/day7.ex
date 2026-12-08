@@ -6,7 +6,7 @@ defmodule AOC.Y2026.Day7 do
     newline: :preserve,
     complete: false
 
-  defmodule Parser do
+  defmodule Parsers do
     import NimbleParsec
     import AOC.Util.Combinators
 
@@ -29,9 +29,14 @@ defmodule AOC.Y2026.Day7 do
   end
 
   def parse(input) do
-    case Parser.file(input) do
+    case Parsers.file(input) do
       {:ok, [res], "", _, _, _} -> res
     end
+  end
+
+  def silver(input) do
+    {{x, y}, _} = resolve("SHOVEL", input)
+    "#{x},#{y}"
   end
 
   defp add({r1, c1}, {r2, c2}), do: {r1 + r2, c1 + c2}
@@ -59,64 +64,60 @@ defmodule AOC.Y2026.Day7 do
     end
   end
 
-  def silver(input) do
-    {{x, y}, _} = resolve("SHOVEL", input)
-    "#{x},#{y}"
-  end
-
   def gold(input) do
     port = Port.open({:spawn_executable, "/usr/bin/z3"}, [:binary, args: ["-in"]])
-    {vars, rules} = make_rules(input)
-    Port.command(port, Enum.join(rules) <> "(check-sat)(get-value (X_x X_y))\n")
+    Port.command(port, make_rules(input) <> "(check-sat)(get-value (X_x X_y))\n")
     rec(port)
-    ""
   end
 
-  def rec(port) do
+  def rec(port, buffer \\ <<>>) do
     receive do
-      {^port, res} ->
-        IO.inspect(res)
-        rec(port)
+      {^port, {:data, res}} ->
+        buffer = buffer <> res
+        case Regex.run(~r/sat\n..X_x (\d+).0.\n .X_y (\d+).0..\n/, buffer) do
+          [_, x, y] -> "#{x},#{y}"
+          _ -> rec(port, buffer)
+        end
     end
   end
 
   defp make_rules(input) do
-    Enum.reduce(input, {%{}, []}, fn
+    Enum.reduce(input, {MapSet.new(), []}, fn
       {label, {:direct, {x, y}}}, {vars, rules} ->
-        {{lx, ly}, vars, rules} = make_coord(label, vars, rules)
-        rules = ["(assert (= #{lx} #{x}))" | rules]
-        rules = ["(assert (= #{ly} #{y}))" | rules]
-        {vars, rules}
+        asserts = [
+          "(assert (= #{label}_x #{x}))",
+          "(assert (= #{label}_y #{y}))"
+        ]
+        {record_vars(vars, [label]), asserts ++ rules}
 
       {label, {:offset, {dx, dy}, other}}, {vars, rules} ->
-        {{lx, ly}, vars, rules} = make_coord(label, vars, rules)
-        {{ox, oy}, vars, rules} = make_coord(other, vars, rules)
-        rules = ["(assert (= #{lx} (+ #{ox} #{dx})))" | rules]
-        rules = ["(assert (= #{ly} (+ #{oy} #{dy})))" | rules]
-        {vars, rules}
+        asserts = [
+          "(assert (= #{label}_x (+ #{other}_x #{dx})))",
+          "(assert (= #{label}_y (+ #{other}_y #{dy})))"
+        ]
+        {record_vars(vars, [label, other]), asserts ++ rules}
 
       {label, {:between, a, b}}, {vars, rules} ->
-        {{lx, ly}, vars, rules} = make_coord(label, vars, rules)
-        {{ax, ay}, vars, rules} = make_coord(a, vars, rules)
-        {{bx, by}, vars, rules} = make_coord(b, vars, rules)
-        rules = ["(assert (= #{lx} (/ (+ #{ax} #{bx}) 2)))" | rules]
-        rules = ["(assert (= #{ly} (/ (+ #{ay} #{by}) 2)))" | rules]
-        {vars, rules}
+        asserts = [
+          "(assert (= #{label}_x (/ (+ #{a}_x #{b}_x) 2)))",
+          "(assert (= #{label}_y (/ (+ #{a}_y #{b}_y) 2)))"
+        ]
+        {record_vars(vars, [label, a, b]), asserts ++ rules}
     end)
     |> case do
-      {vars, rules} -> {vars, Enum.reverse(rules)}
+      {vars, rules} ->
+        Enum.reduce(vars, rules, &["(declare-const #{&1} Real)" | &2])
+        |> Enum.join()
     end
   end
 
-  defp make_coord(label, vars, rules) do
-    if Map.has_key?(vars, label) do
-      {vars[label], vars, rules}
-    else
-      vars = put_in(vars[label], {"#{label}_x", "#{label}_y"})
-      rules = ["(declare-const #{label}_x Real)" | rules]
-      rules = ["(declare-const #{label}_y Real)" | rules]
-      {vars[label], vars, rules}
-    end
+  defp record_vars(vars, labels) do
+    Enum.reduce(labels, vars, fn
+      label, acc ->
+        acc
+        |> MapSet.put("#{label}_x")
+        |> MapSet.put("#{label}_y")
+    end)
   end
 
 end

@@ -22,6 +22,21 @@ defmodule AOC.Util.Combinators do
     concat(comb, sub)
   end
 
+  def float(comb \\ empty()) do
+    sub =
+      optional(choice([string("-"), ignore(string("+"))]))
+      |> ascii_string([?0..?9], min: 1)
+      |> optional(string(".") |> ascii_string([?0..?9], min: 1))
+      |> reduce({Enum, :join, []})
+      |> map({String, :to_float, []})
+
+    concat(comb, sub)
+  end
+
+  def whitespace(comb \\ empty()) do
+    concat(comb, ascii_char([?\s, ?\t, ?\n]) |> repeat() |> ignore())
+  end
+
   def apply_sign([-1, n]), do: -n
   def apply_sign([n]), do: n
 end
