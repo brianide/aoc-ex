@@ -49,17 +49,17 @@ defmodule AOC.Util do
   end
 
   @doc """
-  Returns the first value between `l` and `r` (inclusive) for which `pred` returns a truthy value,
+  Returns the smallest value between `l` and `r` (inclusive) for which `pred` returns a truthy value,
   or `nil` if no such value exists.
   """
   @spec bin_search(term(), term(), (term() -> boolean())) :: term()
   def bin_search(l, r, _) when l === r, do: l
   def bin_search(l, r, pred) do
-    m = ceil((l + r) / 2)
+    m = div(l + r, 2)
     if pred.(m) do
-      bin_search(l, m - 1, pred)
+      bin_search(l, m, pred)
     else
-      bin_search(m, r, pred)
+      bin_search(m + 1, r, pred)
     end
   end
 

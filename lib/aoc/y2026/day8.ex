@@ -25,21 +25,8 @@ defmodule AOC.Y2026.Day8 do
   defp char_at(seed, i) when i <= tuple_size(seed), do: elem(seed, i - 1)
 
   defp char_at(seed, i) do
-    k = bin_search(1, i, &length_after(seed, &1) >= i)
+    k = AOC.Util.bin_search(1, i, &length_after(seed, &1) >= i)
     char_at(seed, 2 * k - (i - length_after(seed, k - 1)))
-  end
-
-  defp bin_search(lo, hi, pred), do: bin_search(lo, hi, hi, pred)
-  defp bin_search(lo, hi, _i, _pred) when lo == hi, do: lo
-
-  defp bin_search(lo, hi, i, pred) do
-    mid = div(lo + hi, 2)
-
-    if pred.(mid) do
-      bin_search(lo, mid, i, pred)
-    else
-      bin_search(mid + 1, hi, i, pred)
-    end
   end
 
 end
