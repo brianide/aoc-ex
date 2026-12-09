@@ -33,9 +33,9 @@ defmodule AOC.Util do
   coordinates at which they occur. Returns the dimensions of the map.
   """
   @type parsed_map() :: %{optional(char() | String.t()) => [{integer(), integer()}]}
-  @spec parse_map(String.t(), [{:ignore, [String.t()]}]) :: {parsed_map(), {integer(), integer()}}
+  @spec parse_map(String.t(), [{:ignore, [char()]}]) :: {parsed_map(), {integer(), integer()}}
   def parse_map(str, opts \\ []) do
-    opts = Keyword.validate!(opts, ignore: [".", ?.])
+    opts = Keyword.validate!(opts, ignore: [?.])
     do_parse_map({%{}, 0, 0, 0}, opts, str)
   end
 
