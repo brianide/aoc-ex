@@ -1,5 +1,5 @@
 defmodule AOC.Y2026.Day8 do
-  import AOC.Read, only: [fscan: 2]
+  import AOC.Read, only: [fscan: 3]
 
   use AOC.Solution,
     title: "Word Pass",
@@ -8,8 +8,8 @@ defmodule AOC.Y2026.Day8 do
     complete: true
 
   def parse(input) do
-    case fscan("Seed: ~s\nPassword start: ~d\nPassword length: ~d", input) do
-      [[seed, start, len]] -> {String.to_charlist(seed) |> List.to_tuple, start, len}
+    case fscan("Seed: ~s\nPassword start: ~d\nPassword length: ~d", input, strings: :as_charlists) do
+      [[seed, start, len]] -> {List.to_tuple(seed), start, len}
     end
   end
 

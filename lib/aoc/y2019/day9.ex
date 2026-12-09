@@ -2,7 +2,7 @@ defmodule AOC.Y2019.Day9 do
   use AOC.Solution,
     title: "Sensor Boost",
     url: "https://adventofcode.com/2019/day/9",
-    scheme: {:intcode, &solve(&1, 1), &solve(&1, 2)},
+    scheme: {:shared, &AOC.Intcode.parse/1, &solve(&1, 1), &solve(&1, 2)},
     complete: true
 
   alias AOC.Intcode, as: VM

@@ -53,6 +53,10 @@ defmodule AOC.Intcode do
   @code_peek 0x12
   @code_poke 0x13
 
+  def parse(input) do
+    for s <- String.splitter(input, ","), do: String.to_integer(s)
+  end
+
   def create(opts \\ []) do
     # Start decoder process
     current = self()

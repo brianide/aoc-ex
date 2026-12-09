@@ -2,7 +2,7 @@ defmodule AOC.Y2019.Day11 do
   use AOC.Solution,
     title: "Space Police",
     url: "https://adventofcode.com/2019/day/11",
-    scheme: {:intcode, &silver/1, &gold/1},
+    scheme: {:shared, &AOC.Intcode.parse/1, &silver/1, &gold/1},
     complete: true
 
   alias AOC.Intcode, as: VM

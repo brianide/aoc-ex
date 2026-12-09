@@ -30,7 +30,7 @@ defmodule Mix.Tasks.Aoc.Scaff do
       use AOC.Solution,
         title: "#{ops.title}",
         url: "https://adventofcode.com/#{ops.year}/day/#{ops.day}",
-        scheme: {:intcode, &silver/1, &gold/1},
+        scheme: {:shared, &AOC.Intcode.parse, &silver/1, &gold/1},
         complete: false
 
       alias AOC.Intcode, as: VM

@@ -3,7 +3,7 @@ defmodule AOC.Solution do
   defmacro __using__(opts) do
     opts = Keyword.validate!(opts, [:title, :url, :scheme, newline: :trim, complete: false, favorite: false, tags: []])
 
-    [url, year, day] = Regex.run(~r"https://adventofcode\.com/(\d+)/day/(\d+)", opts[:url])
+    {url, year, day} = parse_url(opts[:url])
     file = "#{year}-day#{String.pad_leading(day, 2, "0")}.txt"
     date = {String.to_integer(year), String.to_integer(day)}
     trim = opts[:newline] === :trim
@@ -23,6 +23,13 @@ defmodule AOC.Solution do
         path = Path.join([opts.input_root, unquote(file)])
         apply(unquote(__MODULE__), :run_solution, [unquote(opts[:scheme]), opts.part, path, unquote(trim)])
       end
+    end
+  end
+
+  defp parse_url(url) do
+    case Regex.run(~r"https://adventofcode\.com/(\d+)/day/(\d+)", url) do
+      [url, year, day] -> {url, year, day}
+      _ -> raise("Missing or improperly formatted problem URL")
     end
   end
 
@@ -137,18 +144,6 @@ defmodule AOC.Solution do
         :silver -> a
         :gold -> gold_fn.(parsed, acc)
         :both -> "#{a}\n#{gold_fn.(parsed, acc)}"
-      end
-    end)
-  end
-
-  def run_solution({:intcode, silv_fn, gold_fn}, part, raw) do
-    :timer.tc(fn ->
-      prog = (for s <- String.splitter(raw, ","), do: String.to_integer(s))
-
-      case part do
-        :silver -> silv_fn.(prog)
-        :gold -> gold_fn.(prog)
-        :both -> "#{silv_fn.(prog)}\n#{gold_fn.(prog)}"
       end
     end)
   end

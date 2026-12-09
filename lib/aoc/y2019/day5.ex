@@ -2,7 +2,7 @@ defmodule AOC.Y2019.Day5 do
   use AOC.Solution,
     title: "Sunny with a Chance of Asteroids",
     url: "https://adventofcode.com/2019/day/5",
-    scheme: {:intcode, &solve(&1, 1), &solve(&1, 5)},
+    scheme: {:shared, &AOC.Intcode.parse/1, &solve(&1, 1), &solve(&1, 5)},
     complete: true
 
   alias AOC.Intcode, as: VM

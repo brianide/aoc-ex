@@ -2,7 +2,7 @@ defmodule AOC.Y2019.Day2 do
   use AOC.Solution,
     title: "1202 Program Alarm",
     url: "https://adventofcode.com/2019/day/2",
-    scheme: {:intcode, &silver/1, &gold/1},
+    scheme: {:shared, &AOC.Intcode.parse/1, &silver/1, &gold/1},
     complete: true
 
   alias AOC.Intcode, as: VM

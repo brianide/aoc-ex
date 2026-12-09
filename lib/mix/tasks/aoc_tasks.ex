@@ -3,15 +3,19 @@ defmodule Mix.Tasks.Aoc.Solve do
 
   @shortdoc "Run an Advent of Code solution"
   def run(args) do
-    {opts, _} =
+    {opts, [year, day]} =
       OptionParser.parse!(
         args,
-        strict: [year: :integer, day: :integer, root: :string, part: :string, bench: :integer],
+        strict: [root: :string, part: :string, bench: :integer],
         aliases: [y: :year, d: :day, r: :root, p: :part, b: :bench]
       )
 
+    defaults = [root: "input/real", part: "b"]
+    opts = Keyword.merge(defaults, opts)
+    index = Enum.map([year, day], &String.to_integer/1) |> List.to_tuple()
+
     AOC.Solution.solutions()
-    |> get_in([{opts[:year], opts[:day]}])
+    |> Map.get(index)
     |> case do mod ->
       run_opts = [%{
         input_root: opts[:root],

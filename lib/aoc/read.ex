@@ -22,38 +22,42 @@ defmodule AOC.Read do
   def skip_lines(<<?\n, rest::binary>>, n), do: skip_lines(rest, n - 1)
   def skip_lines(<<_, rest::binary>>, n), do: skip_lines(rest, n)
 
-  def fscan(fmt, seqs, str, coll)
+  def fscan(fmt, seqs, str, coll, opts)
 
-  def fscan(fmt, seqs, str, coll) when is_binary(str) do
-    fscan(fmt, seqs, String.to_charlist(str), coll)
+  def fscan(fmt, seqs, str, coll, opts) when is_binary(str) do
+    fscan(fmt, seqs, String.to_charlist(str), coll, opts)
   end
 
-  def fscan(fmt, seqs, str, coll) do
+  def fscan(fmt, seqs, str, coll, opts) do
     case :io_lib.fread(fmt, str) do
       {:ok, res, more} ->
         Enum.zip_reduce(res, seqs, [], fn
           term, :string, acc ->
-            [List.to_string(term) | acc]
+            if Keyword.get(opts, :strings) == :as_charlists do
+              [term | acc]
+            else
+              [List.to_string(term) | acc]
+            end
 
           term, :identity, acc ->
             [term | acc]
         end)
         |> Enum.reverse()
-        |> case do n -> fscan(fmt, seqs, more, [n | coll]) end
+        |> case do n -> fscan(fmt, seqs, more, [n | coll], opts) end
 
       _ ->
         Enum.reverse(coll)
     end
   end
 
-  defmacro fscan(fmt, str) do
+  defmacro fscan(fmt, str, opts \\ []) do
     fmt = Macro.expand(fmt, __CALLER__)
     fmt_bin = if is_binary(fmt), do: fmt, else: List.to_string(fmt)
     fmt_chars = if is_list(fmt), do: fmt, else: String.to_charlist(fmt)
     seqs = find_seqs(fmt_bin)
 
     quote do
-      apply(unquote(__MODULE__), :fscan, [unquote(fmt_chars), unquote(seqs), unquote(str), []])
+      apply(unquote(__MODULE__), :fscan, [unquote(fmt_chars), unquote(seqs), unquote(str), [], unquote(opts)])
     end
   end
 
