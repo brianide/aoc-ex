@@ -17,9 +17,9 @@ defmodule AOC.Y2026.Day9 do
   end
 
   def silver({grid, size}) do
-    elims = prep(grid, size)
-    settle_traces(grid, elims, size)
-    |> inspect(charlists: :as_lists)
+    settle_traces(grid, size)
+    |> tap(&print(&1, size))
+    |> score(size)
   end
 
   # Determine eliminations from locked-in elements
@@ -37,22 +37,57 @@ defmodule AOC.Y2026.Day9 do
     |> IO.puts()
   end
 
+  defp score(locked, {sr, sc}) do
+    for r <- 0..(sr - 1),
+        c <- 0..(sc - 1),
+        mult = 1 + c * 1000 + r,
+        reduce: 0 do
+      acc ->
+        case locked[{r, c}] do
+          ?| -> 2
+          ?- -> 3
+          ?F -> 5
+          ?7 -> 7
+          ?L -> 11
+          ?J -> 13
+          _ -> 0
+        end
+        |> then(&(&1 * mult + acc))
+    end
+  end
+
   defp prep(grid, {sr, sc}) do
     peri =
       for r <- 0..(sr - 1),
           {c, side} <- [{0, :left}, {sc - 1, :right}],
-          {r, c} not in grid do
+          not is_map_key(grid, {r, c}) do
         {{r, c}, side}
       end
 
     for c <- 0..(sc - 1),
         {r, side} <- [{0, :up}, {sr - 1, :down}],
-        {r, c} not in grid,
+        not is_map_key(grid, {r, c}),
         reduce: peri do
-      acc -> [{{r, c}, side} | acc]
+      acc ->
+        [{{r, c}, side} | acc]
     end
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
-    |> Map.new(fn {k, v} -> {k, Enum.sort(v)} end)
+  end
+
+  defp settle_traces(locked, size) do
+    new_locks =
+      find_new_elims(locked, size)
+      |> Map.merge(prep(locked, size), fn _k, v1, v2 -> v1 ++ v2 end)
+      |> Map.new(fn {k, v} -> {k, Enum.dedup(Enum.sort(v))} end)
+      |> determine_locks()
+      |> Map.merge(locked)
+      |> propogate_needs()
+
+    if new_locks == locked do
+      locked
+    else
+      settle_traces(new_locks, size)
+    end
   end
 
   @blocks %{
@@ -61,24 +96,6 @@ defmodule AOC.Y2026.Day9 do
     left: {{0, -1}, :right},
     right: {{0, 1}, :left}
   }
-
-  defp settle_traces(locked, elims, size) do
-    print(locked, size)
-    elims =
-      find_new_elims(locked, size)
-      |> Map.merge(elims, fn _k, v1, v2 -> Enum.sort(v1 ++ v2) end)
-
-    {new_locks, elims} = determine_locks(elims)
-
-    if map_size(new_locks) == 0 do
-      locked
-    else
-      locked = Map.merge(locked, new_locks)
-      elims = Map.filter(elims, fn {coord, _} -> coord not in locked end)
-      print(locked, size)
-      # settle_traces(locked, elims, size)
-    end
-  end
 
   defp find_new_elims(locked, {sr, sc}) do
     Stream.flat_map(locked, fn {{r, c}, ch} ->
@@ -99,7 +116,7 @@ defmodule AOC.Y2026.Day9 do
           c = c + dc,
           r >= 0 and r < sr,
           c >= 0 and c < sc,
-          {r, c} not in locked do
+          not is_map_key(locked, {r, c}) do
         {{r, c}, side}
       end
     end)
@@ -107,22 +124,58 @@ defmodule AOC.Y2026.Day9 do
     |> Map.new(fn {k, v} -> {k, Enum.sort(v)} end)
   end
 
+  defp propogate_needs(locked) do
+    Stream.flat_map(locked, fn {{r, c}, ch} ->
+      needs =
+        case ch do
+          ?| -> [:up, :down]
+          ?- -> [:left, :right]
+          ?F -> [:down, :right]
+          ?7 -> [:down, :left]
+          ?L -> [:up, :right]
+          ?J -> [:up, :left]
+          _ -> []
+        end
+
+      for dir <- needs,
+          {{dr, dc}, side} = @blocks[dir],
+          r = r + dr,
+          c = c + dc,
+          not is_map_key(locked, {r, c}) do
+        {{r, c}, side}
+      end
+    end)
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Map.new(fn {k, v} -> {k, Enum.sort(v)} end)
+    |> Enum.flat_map(fn {k, v} ->
+      case v do
+          [:left, :right] -> [{k, ?-}]
+          [:down, :up] -> [{k, ?|}]
+          [:left, :up] -> [{k, ?J}]
+          [:right, :up] -> [{k, ?L}]
+          [:down, :left] -> [{k, ?7}]
+          [:down, :right] -> [{k, ?F}]
+          _ -> []
+      end
+    end)
+    |> Map.new()
+    |> Map.merge(locked)
+  end
+
   defp determine_locks(elims) do
-    for {coord, sides} = entry <- elims, reduce: {[], []} do
-      {locked, open} ->
+    for {coord, sides} <- elims, reduce: [] do
+      locked ->
         case sides do
-          [:left, :right] -> {[{coord, ?|} | locked], open}
-          [:down, :up] -> {[{coord, ?-} | locked], open}
-          [:left, :up] -> {[{coord, ?F} | locked], open}
-          [:right, :up] -> {[{coord, ?7} | locked], open}
-          [:down, :left] -> {[{coord, ?L} | locked], open}
-          [:down, :right] -> {[{coord, ?J} | locked], open}
-          _ -> {locked, [entry | open]}
+          [:left, :right] -> [{coord, ?|} | locked]
+          [:down, :up] -> [{coord, ?-} | locked]
+          [:left, :up] -> [{coord, ?F} | locked]
+          [:right, :up] -> [{coord, ?7} | locked]
+          [:down, :left] -> [{coord, ?L} | locked]
+          [:down, :right] -> [{coord, ?J} | locked]
+          _ -> locked
         end
     end
-    |> case do
-      {locked, open} -> {Map.new(locked), Map.new(open)}
-    end
+    |> Map.new()
   end
 
   def gold(_input) do
