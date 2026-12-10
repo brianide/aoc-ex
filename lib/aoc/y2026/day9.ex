@@ -2,7 +2,7 @@ defmodule AOC.Y2026.Day9 do
   use AOC.Solution,
     title: "Peaceful Parlor",
     url: "https://adventofcode.com/2026/day/9",
-    scheme: {:shared, &parse/1, &silver/1, &gold/1},
+    scheme: {:chain, &parse/1, &silver/1, &gold/2},
     complete: false
 
   def parse(input) do
@@ -17,23 +17,30 @@ defmodule AOC.Y2026.Day9 do
   end
 
   def silver({grid, size}) do
-    settle_traces(grid, size)
-    |> tap(&print(&1, size))
-    |> score(size)
+    solved = settle_traces(grid, size)
+    {score(solved, size), solved}
   end
 
-  # Determine eliminations from locked-in elements
-  # Assess new lock-ins
-  # Repeat, with new lock-ins only
+  @unimap %{
+    ?| => "┃",
+    ?- => "━",
+    ?F => "┏",
+    ?7 => "┓",
+    ?L => "┗",
+    ?J => "┛",
+    ?. => ".",
+    ?# => "▓"
+  }
 
   defp print(locked, {sr, sc}) do
     for r <- 0..(sr - 1), c <- 0..(sc - 1), reduce: [] do
       acc ->
-        acc = [Map.get(locked, {r, c}, ?.) | acc]
-        acc = if c == sc - 1, do: [?\n | acc], else: acc
-        acc
+        acc = [@unimap[Map.get(locked, {r, c}, ?.)] | acc]
+        # acc = [Map.get(locked, {r, c}, ?.) | acc]
+        if c == sc - 1, do: ["\n" | acc], else: acc
     end
     |> Enum.reverse()
+    |> Enum.join()
     |> IO.puts()
   end
 
@@ -178,8 +185,86 @@ defmodule AOC.Y2026.Day9 do
     |> Map.new()
   end
 
-  def gold(_input) do
-    "Not implemented"
+  def gold({_, size}, grid) do
+    print(grid, size)
+    trace_to_exit({0, 0}, {1, 0}, grid)
+    |> inspect()
+    # ""
+  end
+
+  # {0, 0} from {1, 0}
+
+  defp add({r1, c1}, {r2, c2}), do: {r1 + r2, c1 + c2}
+  defp sub({r1, c1}, {r2, c2}), do: {r1 - r2, c1 - c2}
+
+  defp trace_to_exit(p, from, grid) do
+    case {grid[p], sub(from, p)}  do
+      {nil, _} -> {p, from}
+      {?F, {1, 0}} -> trace_to_exit(add(p, {0, 1}), p, grid)
+      {?F, {0, 1}} -> trace_to_exit(add(p, {1, 0}), p, grid)
+      {?7, {1, 0}} -> trace_to_exit(add(p, {0, -1}), p, grid)
+      {?7, {0, -1}} -> trace_to_exit(add(p, {1, 0}), p, grid)
+
+      {?L, {-1, 0}} -> trace_to_exit(add(p, {0, 1}), p, grid)
+      {?L, {0, 1}} -> trace_to_exit(add(p, {-1, 0}), p, grid)
+      {?J, {-1, 0}} -> trace_to_exit(add(p, {0, -1}), p, grid)
+      {?J, {0, -1}} -> trace_to_exit(add(p, {-1, 0}), p, grid)
+
+      {?-, {0, -1}} -> trace_to_exit(add(p, {0, 1}), p, grid)
+      {?-, {0, 1}} -> trace_to_exit(add(p, {0, -1}), p, grid)
+      {?|, {-1, 0}} -> trace_to_exit(add(p, {1, 0}), p, grid)
+      {?|, {1, 0}} -> trace_to_exit(add(p, {-1, 0}), p, grid)
+      {ch, _} -> raise("Invalid: #{inspect([ch], charlists: :as_lists)} at #{inspect(p)}")
+    end
+  end
+
+  defp place_pipe({_r, _c} = p, from, bias \\ :left, grid, placed) do
+    {heading, left, straight, right} =
+      case sub(p, from) do
+        {1, 0} -> {:up, {{0, -1}, :right}, {{1, 0}, :down}, {{0, 1}, :left}}
+        {-1, 0} -> {:down, {{0, 1}, :left}, {{-1, 0}, :down}, {{0, -1}, :right}}
+        {0, -1} -> {:left, {{1, 0}, :up}, {{0, -1}, :right}, {{-1, 0}, :down}}
+        {0, 1} -> {:right, {{-1, 0}, :down}, {{0, 1}, :right}, {{1, 0}, :up}}
+      end
+
+    {first, last} = if bias == :left, do: {left, right}, else: {right, left}
+
+    Enum.find([first, straight, last], fn {dr, dc, come_from} ->
+      dest = add({dr, dc}, p)
+      valid = [
+        {?F, :right},
+        {?F, :down},
+        {?L, :up},
+        {?L, :right},
+        {?7, :left},
+        {?7, :down},
+        {?J, :left},
+        {?J, :up},
+        {?|, :up},
+        {?|, :down},
+        {?-, :left},
+        {?-, :right}
+      ]
+      if {grid[dest], come_from} in valid do
+        place =
+          case {heading, come_from} do
+            {:up, :right} -> ?7
+            {:up, :left} -> ?F
+            {:down, :right} -> ?L
+            {:down, :left} -> ?J
+            {:left, :up} -> ?L
+            {:left, :down} -> ?F
+            {:right, :up} -> ?J
+            {:right, :down} -> ?7
+            {:left, :right} -> ?-
+            {:right, :left} -> ?-
+            {:down, :up} -> ?|
+            {:up, :down} -> ?|
+          end
+        placed = put_in(placed[dest], place)
+        place_pipe(dest, p, bias, grid, placed)
+      end
+    end)
   end
 
 end
