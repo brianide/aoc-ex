@@ -218,53 +218,53 @@ defmodule AOC.Y2026.Day9 do
     end
   end
 
-  defp place_pipe({_r, _c} = p, from, bias \\ :left, grid, placed) do
-    {heading, left, straight, right} =
-      case sub(p, from) do
-        {1, 0} -> {:up, {{0, -1}, :right}, {{1, 0}, :down}, {{0, 1}, :left}}
-        {-1, 0} -> {:down, {{0, 1}, :left}, {{-1, 0}, :down}, {{0, -1}, :right}}
-        {0, -1} -> {:left, {{1, 0}, :up}, {{0, -1}, :right}, {{-1, 0}, :down}}
-        {0, 1} -> {:right, {{-1, 0}, :down}, {{0, 1}, :right}, {{1, 0}, :up}}
-      end
+  # defp place_pipe({_r, _c} = p, from, bias \\ :left, grid, placed) do
+  #   {heading, left, straight, right} =
+  #     case sub(p, from) do
+  #       {1, 0} -> {:up, {{0, -1}, :right}, {{1, 0}, :down}, {{0, 1}, :left}}
+  #       {-1, 0} -> {:down, {{0, 1}, :left}, {{-1, 0}, :down}, {{0, -1}, :right}}
+  #       {0, -1} -> {:left, {{1, 0}, :up}, {{0, -1}, :right}, {{-1, 0}, :down}}
+  #       {0, 1} -> {:right, {{-1, 0}, :down}, {{0, 1}, :right}, {{1, 0}, :up}}
+  #     end
 
-    {first, last} = if bias == :left, do: {left, right}, else: {right, left}
+  #   {first, last} = if bias == :left, do: {left, right}, else: {right, left}
 
-    Enum.find([first, straight, last], fn {dr, dc, come_from} ->
-      dest = add({dr, dc}, p)
-      valid = [
-        {?F, :right},
-        {?F, :down},
-        {?L, :up},
-        {?L, :right},
-        {?7, :left},
-        {?7, :down},
-        {?J, :left},
-        {?J, :up},
-        {?|, :up},
-        {?|, :down},
-        {?-, :left},
-        {?-, :right}
-      ]
-      if {grid[dest], come_from} in valid do
-        place =
-          case {heading, come_from} do
-            {:up, :right} -> ?7
-            {:up, :left} -> ?F
-            {:down, :right} -> ?L
-            {:down, :left} -> ?J
-            {:left, :up} -> ?L
-            {:left, :down} -> ?F
-            {:right, :up} -> ?J
-            {:right, :down} -> ?7
-            {:left, :right} -> ?-
-            {:right, :left} -> ?-
-            {:down, :up} -> ?|
-            {:up, :down} -> ?|
-          end
-        placed = put_in(placed[dest], place)
-        place_pipe(dest, p, bias, grid, placed)
-      end
-    end)
-  end
+  #   Enum.find([first, straight, last], fn {dr, dc, come_from} ->
+  #     dest = add({dr, dc}, p)
+  #     valid = [
+  #       {?F, :right},
+  #       {?F, :down},
+  #       {?L, :up},
+  #       {?L, :right},
+  #       {?7, :left},
+  #       {?7, :down},
+  #       {?J, :left},
+  #       {?J, :up},
+  #       {?|, :up},
+  #       {?|, :down},
+  #       {?-, :left},
+  #       {?-, :right}
+  #     ]
+  #     if {grid[dest], come_from} in valid do
+  #       place =
+  #         case {heading, come_from} do
+  #           {:up, :right} -> ?7
+  #           {:up, :left} -> ?F
+  #           {:down, :right} -> ?L
+  #           {:down, :left} -> ?J
+  #           {:left, :up} -> ?L
+  #           {:left, :down} -> ?F
+  #           {:right, :up} -> ?J
+  #           {:right, :down} -> ?7
+  #           {:left, :right} -> ?-
+  #           {:right, :left} -> ?-
+  #           {:down, :up} -> ?|
+  #           {:up, :down} -> ?|
+  #         end
+  #       placed = put_in(placed[dest], place)
+  #       place_pipe(dest, p, bias, grid, placed)
+  #     end
+  #   end)
+  # end
 
 end
